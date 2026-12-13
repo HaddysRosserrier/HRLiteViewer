@@ -9,11 +9,9 @@ namespace Core.Interfaces
         void Off();
     }
 
-    /// <summary>The WebView2-backed viewer (PDF, GIF, WebP, WebM).</summary>
+    /// <summary>The WebView2-backed viewer (GIF, WebP, WebM).</summary>
     public interface IWebViewer : IViewer
     {
-        /// <summary>Scrolls the current document to a fraction (0..1) of its height.</summary>
-        Task ScrollToAsync(double fraction);
     }
 
     /// <summary>Result of showing a spread: whether each side could be displayed.</summary>

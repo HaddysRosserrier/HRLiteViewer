@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
@@ -22,6 +22,8 @@
     <PackageReference Include="AnimatedImage.Wpf" Version="2.1.4" />
     <PackageReference Include="Microsoft-WindowsAPICodePack-Shell" Version="1.1.5" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3537.50" />
+    <!-- 6.2.x is the last MIT release; 6.3+ is AGPL-3.0 with a runtime license check. Do not upgrade. -->
+    <PackageReference Include="PDFsharp" Version="6.2.3" />
   </ItemGroup>
 
   <ItemGroup>

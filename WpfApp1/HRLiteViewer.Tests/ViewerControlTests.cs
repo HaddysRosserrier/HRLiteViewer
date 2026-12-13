@@ -20,6 +20,16 @@ public class ViewerControlTests
         new(@"C:\book", names.Select(n => @"C:\book\" + n).ToList(), startFile: null);
 
     [Fact]
+    public async Task Gifs_go_to_the_image_viewer_which_loops_them()
+    {
+        await _control.ShowAsync(Book("01.gif"));
+
+        Assert.Equal(ViewEnum.Image, _control.Current);
+        Assert.Equal(@"C:\book\01.gif", _image.Shown);
+        Assert.True(_web.IsOff);
+    }
+
+    [Fact]
     public async Task Still_images_go_to_the_image_viewer()
     {
         var ok = await _control.ShowAsync(Book("01.jpg"));
@@ -32,7 +42,6 @@ public class ViewerControlTests
     }
 
     [Theory]
-    [InlineData("01.gif")]
     [InlineData("01.webp")]
     [InlineData("01.webm")]
     public async Task Animated_formats_go_to_the_web_viewer_in_single_view(string name)
@@ -45,14 +54,24 @@ public class ViewerControlTests
     }
 
     [Fact]
-    public async Task Pdf_goes_to_the_web_viewer_and_ignores_booklet()
+    public async Task Pdf_pages_go_to_the_image_viewer()
+    {
+        await _control.ShowAsync(new PdfResource(@"C:\docs\a.pdf", pageCount: 2));
+
+        Assert.Equal(ViewEnum.Image, _control.Current);
+        Assert.Equal(@"C:\docs\a.pdf#page=1", _image.Shown);
+        Assert.True(_web.IsOff);
+    }
+
+    [Fact]
+    public async Task Pdf_supports_booklet_spreads()
     {
         _control.IsBooklet = true;
 
-        await _control.ShowAsync(new PdfResource(@"C:\docs\a.pdf"));
+        await _control.ShowAsync(new PdfResource(@"C:\docs\a.pdf", pageCount: 3));
 
-        Assert.Equal(ViewEnum.PDF, _control.Current);
-        Assert.Equal(@"C:\docs\a.pdf", _web.Shown);
+        Assert.Equal(ViewEnum.Booklet, _control.Current);
+        Assert.Equal((@"C:\docs\a.pdf#page=1", @"C:\docs\a.pdf#page=2"), _booklet.Shown);
     }
 
     [Fact]
@@ -132,16 +151,16 @@ public class ViewerControlTests
     }
 
     [Fact]
-    public async Task Pdf_navigation_scrolls_instead_of_changing_page()
+    public async Task Pdf_navigation_changes_page()
     {
-        var pdf = new PdfResource(@"C:\docs\a.pdf");
+        var pdf = new PdfResource(@"C:\docs\a.pdf", pageCount: 3);
         await _control.ShowAsync(pdf);
 
         await _control.NextAsync(pdf);
-        await _control.PrevAsync(pdf);
+        Assert.Equal(@"C:\docs\a.pdf#page=2", _image.Shown);
 
-        Assert.Equal(new[] { 0.9, 0.0 }, _web.Scrolls.Select(s => Math.Round(s, 3)));
-        Assert.Equal(1, _web.DisplayCount);
+        await _control.LastAsync(pdf);
+        Assert.Equal(@"C:\docs\a.pdf#page=3", _image.Shown);
     }
 
     [Fact]
@@ -201,13 +220,6 @@ public class ViewerControlTests
 
     private sealed class FakeWebViewer : FakeViewer, IWebViewer
     {
-        public List<double> Scrolls { get; } = new();
-
-        public Task ScrollToAsync(double fraction)
-        {
-            Scrolls.Add(fraction);
-            return Task.CompletedTask;
-        }
     }
 
     private sealed class FakeBookletViewer : IBookletViewer

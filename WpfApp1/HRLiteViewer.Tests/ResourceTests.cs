@@ -85,25 +85,41 @@ public class ImageResourceTests : IDisposable
 public class PdfResourceTests
 {
     [Fact]
-    public void Is_a_single_page_without_booklet_support()
+    public void Each_page_is_a_page_ref_and_booklet_is_supported()
     {
-        var res = new PdfResource(@"C:\docs\manual.pdf");
+        var res = new PdfResource(@"C:\docs\manual.pdf", pageCount: 3);
 
         Assert.Equal("manual.pdf", res.DisplayName);
-        Assert.False(res.SupportsBooklet);
-        Assert.Equal(new[] { @"C:\docs\manual.pdf" }, res.VisiblePages);
+        Assert.True(res.SupportsBooklet);
+        Assert.Equal(new[] { @"C:\docs\manual.pdf#page=1", @"C:\docs\manual.pdf#page=2", @"C:\docs\manual.pdf#page=3" }, res.Pages);
+        Assert.Equal(res.Pages[0], res.ThumbnailPath);
+
+        res.Navigator.IsBooklet = true;
+        Assert.Equal(res.Pages.Take(2), res.VisiblePages);
     }
 
     [Fact]
-    public void Scroll_is_clamped_between_top_and_bottom()
+    public void Unreadable_pdf_keeps_one_page_so_the_failure_is_shown()
     {
-        var res = new PdfResource(@"C:\docs\manual.pdf");
+        // The file does not exist, so the page count can't be read.
+        var res = new PdfResource(@"C:\no\such\file.pdf");
 
-        Assert.Equal(0.0, res.Scroll(-1));
-        Assert.Equal(0.9, res.Scroll(+1), 3);
-        Assert.Equal(1.0, res.Scroll(+1));
-        Assert.Equal(1.0, res.Scroll(+5));
-        Assert.Equal(0.1, res.Scroll(-1), 3);
+        Assert.Single(res.Pages);
+    }
+
+    [Fact]
+    public void TryGoTo_accepts_the_file_or_one_of_its_pages()
+    {
+        var res = new PdfResource(@"C:\docs\manual.pdf", pageCount: 5);
+
+        Assert.True(res.TryGoTo(@"C:\docs\manual.pdf#page=4"));
+        Assert.Equal(3, res.Navigator.Position);
+
+        Assert.True(res.TryGoTo(@"C:\docs\manual.pdf"));
+        Assert.Equal(0, res.Navigator.Position);
+
+        Assert.False(res.TryGoTo(@"C:\docs\manual.pdf#page=9"));
+        Assert.False(res.TryGoTo(@"C:\docs\other.pdf#page=1"));
     }
 }
 
