@@ -84,28 +84,40 @@ public class FolderScannerTests : IDisposable
     }
 
     [Fact]
-    public void Several_files_from_one_folder_open_it_once_at_the_first_file()
+    public void Each_file_from_one_folder_gets_its_own_target_in_drop_order()
     {
         var a = _tmp.File(@"book\05.jpg");
         var b = _tmp.File(@"book\01.jpg");
         var c = _tmp.File(@"book\03.jpg");
+        var book = Path.Combine(_tmp.Root, "book");
 
         var result = FolderScanner.Resolve(new[] { a, b, c });
 
-        var target = Assert.Single(result.Targets);
-        Assert.Equal(a, target.StartFile);
+        Assert.Equal(new[] { a, b, c }, result.Targets.Select(t => t.StartFile));
+        Assert.All(result.Targets, t => Assert.Equal(book, t.Path));
         Assert.Equal(0, result.SkippedCount);
     }
 
     [Fact]
-    public void Folder_and_file_inside_it_open_once()
+    public void Same_file_twice_in_one_drop_is_collapsed()
+    {
+        var page = _tmp.File(@"book\01.jpg");
+
+        var result = FolderScanner.Resolve(new[] { page, page.ToUpperInvariant() });
+
+        Assert.Single(result.Targets);
+    }
+
+    [Fact]
+    public void Folder_and_file_inside_it_are_separate_targets()
     {
         var page = _tmp.File(@"book\01.jpg");
         var book = Path.Combine(_tmp.Root, "book");
 
         var result = FolderScanner.Resolve(new[] { book, page, book + @"\" });
 
-        Assert.Single(result.Targets);
+        // The folder listed twice (with/without trailing slash) is one target; the file is another.
+        Assert.Equal(new[] { null, page }, result.Targets.Select(t => t.StartFile));
     }
 
     [Fact]

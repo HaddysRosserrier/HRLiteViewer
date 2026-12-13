@@ -38,6 +38,7 @@ namespace Core.Model
         {
             var targets = new List<OpenTarget>();
             var seenFolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var seenFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var seenPdfs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var skipped = 0;
 
@@ -90,8 +91,10 @@ namespace Core.Model
                     }
                     else if (SupportedFormats.IsImage(full) && Path.GetDirectoryName(full) is { } folder)
                     {
-                        // Several files from the same folder open that folder once, at the first file dropped.
-                        if (seenFolders.Add(folder))
+                        // Every dropped image gets its own entry (its folder, opened at that page), even when
+                        // several come from the same folder, so far-apart pages can be compared with Up/Down.
+                        // Only the exact same file listed twice in one drop is collapsed.
+                        if (seenFiles.Add(full))
                             targets.Add(new OpenTarget(OpenTargetKind.ImageFolder, folder, full));
                     }
                     else

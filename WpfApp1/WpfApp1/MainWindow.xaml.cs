@@ -42,6 +42,9 @@ namespace Core
         private async void Window_Loaded(object sender, RoutedEventArgs e)
         {
             // Supports "Open with HR-Viewer" and dropping files onto the .exe.
+            // Keep the "Open with" registration pointing at this exe (cheap, per-user).
+            _ = Task.Run(Core.Utils.FileAssociation.Register);
+
             var args = Environment.GetCommandLineArgs().Skip(1).ToArray();
             if (args.Length > 0)
                 await OpenPathsAsync(args);
@@ -225,7 +228,9 @@ namespace Core
                 BorderBrush = Brushes.Transparent,
                 Background = Brushes.Transparent,
                 Cursor = Cursors.Hand,
-                ToolTip = $"{resource.DisplayName} ({resource.Pages.Count} page(s))",
+                ToolTip = resource.ThumbnailPath is null
+                    ? $"{resource.DisplayName} ({resource.Pages.Count} page(s))"
+                    : $"{resource.DisplayName} · opened at {Path.GetFileName(resource.ThumbnailPath)} ({resource.Pages.Count} page(s))",
                 Tag = resource,
                 Child = content
             };

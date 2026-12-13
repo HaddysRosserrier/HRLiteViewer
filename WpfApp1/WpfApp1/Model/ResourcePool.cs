@@ -1,5 +1,4 @@
-﻿using Core.Interfaces;
-using Core.Utils;
+using Core.Interfaces;
 
 namespace Core.Model
 {
@@ -28,7 +27,8 @@ namespace Core.Model
 
         /// <summary>
         /// Opens dropped or selected files and folders. Never throws for bad input; returns what happened.
-        /// Re-opening something already in the pool selects it (and jumps to the dropped file) instead of duplicating it.
+        /// Every target becomes a new entry at the end of the list, even if the same folder is already open:
+        /// dropping two pages of one book gives two entries, each at its own page, for quick comparison.
         /// </summary>
         public OpenResult Open(IEnumerable<string?>? paths)
         {
@@ -55,11 +55,8 @@ namespace Core.Model
                     continue;
                 }
 
-                var added = Add(resource);
-                if (!ReferenceEquals(added, resource) && target.StartFile is not null)
-                    added.TryGoTo(target.StartFile);
-
-                first ??= added;
+                Add(resource);
+                first ??= resource;
                 opened++;
             }
 
@@ -69,23 +66,13 @@ namespace Core.Model
             return new OpenResult(first, opened, skipped, failed);
         }
 
-        /// <summary>Adds a resource, or selects the existing one with the same source. Returns the resource now selected.</summary>
+        /// <summary>Appends a resource as the last navigation item and selects it.</summary>
         public IDisplayResource Add(IDisplayResource resource)
         {
-            var existing = Find(resource.SourcePath);
-            if (existing is not null)
-            {
-                Select(existing);
-                return existing;
-            }
-
             _items.Add(resource);
             Index = _items.Count - 1;
             return resource;
         }
-
-        public IDisplayResource? Find(string sourcePath) =>
-            _items.FirstOrDefault(r => PathHelper.PathsEqual(r.SourcePath, sourcePath));
 
         public bool Select(IDisplayResource resource)
         {

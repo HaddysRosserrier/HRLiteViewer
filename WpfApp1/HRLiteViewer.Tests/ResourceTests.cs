@@ -129,7 +129,7 @@ public class ResourcePoolTests : IDisposable
     }
 
     [Fact]
-    public void Reopening_a_folder_selects_it_and_jumps_to_the_dropped_file()
+    public void Reopening_a_folder_adds_a_new_item_at_the_dropped_file()
     {
         _tmp.File(@"book\01.jpg");
         var third = _tmp.File(@"book\03.jpg");
@@ -141,9 +141,47 @@ public class ResourcePoolTests : IDisposable
 
         var result = pool.Open(new[] { third });
 
-        Assert.Equal(2, pool.Count);
-        Assert.Equal(0, pool.Index);
+        // Added as the next navigation item, not merged into the existing "book" entry.
+        Assert.Equal(3, pool.Count);
+        Assert.Equal(2, pool.Index);
         Assert.Equal(new[] { third }, result.FirstOpened!.VisiblePages);
+        Assert.Equal(0, pool.Items[0].Navigator.Position);
+    }
+
+    [Fact]
+    public void Far_apart_pages_of_one_book_can_be_compared_independently()
+    {
+        var pages = Enumerable.Range(1, 60).Select(i => _tmp.File($@"book\{i:00}.jpg")).ToList();
+        var pool = new ResourcePool();
+
+        pool.Open(new[] { pages[4] });   // page 5
+        pool.Open(new[] { pages[49] });  // page 50, dropped later
+
+        Assert.Equal(2, pool.Count);
+        Assert.Equal(new[] { pages[49] }, pool.Current!.VisiblePages);
+
+        pool.Prev();
+        Assert.Equal(new[] { pages[4] }, pool.Current!.VisiblePages);
+
+        // Turning pages in one entry does not move the other.
+        pool.Current.Navigator.Next();
+        pool.Next();
+        Assert.Equal(new[] { pages[49] }, pool.Current!.VisiblePages);
+    }
+
+    [Fact]
+    public void Several_files_dropped_at_once_become_consecutive_items()
+    {
+        var a = _tmp.File(@"book\01.jpg");
+        var b = _tmp.File(@"book\02.jpg");
+        var c = _tmp.File(@"book\03.jpg");
+        var pool = new ResourcePool();
+
+        var result = pool.Open(new[] { c, a, b });
+
+        Assert.Equal(3, result.OpenedCount);
+        Assert.Equal(new[] { c, a, b }, pool.Items.Select(r => r.VisiblePages[0]));
+        Assert.Same(pool.Items[0], pool.Current);
     }
 
     [Fact]
