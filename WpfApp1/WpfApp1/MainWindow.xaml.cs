@@ -1,4 +1,4 @@
-using Core.Enums;
+﻿using Core.Enums;
 using Core.Interfaces;
 using Core.Model;
 using Core.Utils;
@@ -948,9 +948,13 @@ namespace Core
                     BookletSwitch.IsChecked = BookletSwitch.IsChecked != true;
                     e.Handled = true;
                     return;
-                case Key.R:
+                case Key.L:
                     RtlSwitch.IsChecked = RtlSwitch.IsChecked != true;
                     e.Handled = true;
+                    return;
+                case Key.R:
+                    e.Handled = true;
+                    await ReloadCurrentAsync();
                     return;
                 case Key.E when PencilButton.IsVisible:
                     e.Handled = true;
@@ -995,6 +999,10 @@ namespace Core
                     _pool.Prev();
                     await ShowAsync(v => v.ShowAsync(_pool.Current));
                     break;
+                case Key.Delete when Keyboard.Modifiers.HasFlag(ModifierKeys.Control):
+                    e.Handled = true;
+                    await DeleteCurrentFileAsync();
+                    break;
                 case Key.Delete:
                     e.Handled = true;
                     _pool.RemoveCurrent();
@@ -1002,6 +1010,102 @@ namespace Core
                     await ShowAsync(v => v.ShowAsync(_pool.Current));
                     break;
             }
+        }
+        #endregion
+
+        #region Reload
+        /// <summary>Rescans the selected folder (or PDF) from disk, staying on the same file when it still exists.</summary>
+        private async Task ReloadCurrentAsync()
+        {
+            if (_pool.Current is not { } current)
+                return;
+
+            IDisplayResource? fresh;
+            try
+            {
+                if (current is PdfResource)
+                {
+                    PdfRenderer.Forget(current.SourcePath);
+                    fresh = new PdfResource(current.SourcePath);
+                    fresh.Navigator.GoTo(current.Navigator.Position);
+                }
+                else
+                {
+                    var position = current.Navigator.Position;
+                    var start = current.Pages.Count > 0 ? current.Pages[position] : null;
+                    fresh = new ImageResource(current.SourcePath, start);
+                    if (start is not null && !fresh.TryGoTo(start))
+                        fresh.Navigator.GoTo(position);
+                }
+            }
+            catch (Exception)
+            {
+                fresh = null; // Folder or PDF is gone or unreadable.
+            }
+
+            if (fresh is null || fresh.Pages.Count == 0)
+            {
+                _pool.RemoveCurrent();
+                RefreshThumbnails();
+                await ShowAsync(v => v.ShowAsync(_pool.Current), "The folder no longer has any supported files");
+                return;
+            }
+
+            _pool.ReplaceCurrent(fresh);
+            RefreshThumbnails();
+            await ShowAsync(v => v.ShowAsync(fresh));
+        }
+        #endregion
+
+        #region Delete file
+        /// <summary>
+        /// Sends the file on screen to the Recycle Bin after confirming: the PDF itself, or the first
+        /// visible image of a folder. The folder entry is rescanned so the next image takes its place.
+        /// </summary>
+        private async Task DeleteCurrentFileAsync()
+        {
+            if (_pool.Current is not { } current)
+                return;
+
+            var file = current is PdfResource
+                ? current.SourcePath
+                : current.Pages[current.Navigator.Position];
+
+            if (MessageBox.Show(this, $"Move \"{System.IO.Path.GetFileName(file)}\" to the Recycle Bin?",
+                    "HR-Viewer", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+                return;
+
+            // Let go of anything that might hold the file open before deleting it.
+            _viewer.Clear();
+            if (current is PdfResource)
+                PdfRenderer.Forget(file);
+
+            try
+            {
+                Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(file,
+                    Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs,
+                    Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
+            }
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException
+                                           or OperationCanceledException)
+            {
+                if (ex is not OperationCanceledException)
+                    MessageBox.Show(this, $"Could not delete the file:\n{ex.Message}", "HR-Viewer",
+                        MessageBoxButton.OK, MessageBoxImage.Error);
+                await ShowAsync(v => v.ShowAsync(current));
+                return;
+            }
+
+            var position = current.Navigator.Position;
+            var remaining = current.Pages.Where(p => !Core.Utils.PathHelper.PathsEqual(p, file)).ToList();
+            if (current is PdfResource || remaining.Count == 0)
+                _pool.RemoveCurrent();
+            else
+                _pool.ReplaceCurrent(new ImageResource(current.SourcePath,
+                    remaining[Math.Min(position, remaining.Count - 1)]));
+
+            RefreshThumbnails();
+            await ShowAsync(v => v.ShowAsync(_pool.Current));
         }
         #endregion
     }

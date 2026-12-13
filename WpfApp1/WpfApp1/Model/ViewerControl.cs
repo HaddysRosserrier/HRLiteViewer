@@ -1,4 +1,4 @@
-using Core.Enums;
+﻿using Core.Enums;
 using Core.Interfaces;
 using Core.Utils;
 
@@ -82,6 +82,9 @@ namespace Core.Model
             move(resource.Navigator);
             return await ShowAsync(resource);
         }
+
+        /// <summary>Turns every viewer off, releasing whatever they show.</summary>
+        public void Clear() => SwitchTo(ViewEnum.None);
 
         private void SwitchTo(ViewEnum target)
         {

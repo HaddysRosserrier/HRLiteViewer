@@ -25,11 +25,13 @@ A lightweight Windows image and PDF viewer built with WPF (.NET 8), with a bookl
 | `Home` / `End` | First / last page |
 | `↓` / `↑` | Next / previous opened file or folder |
 | `Delete` | Remove the current item from the list (does not delete the file) |
+| `Ctrl+Delete` | Move the file on screen to the Recycle Bin (asks first) |
 | Mouse wheel / double-click | Zoom at the cursor / zoom in–fit |
 | Drag (right or middle drag while signing) | Pan when zoomed |
 | `E` | Start signing the current page |
 | `B` | Toggle booklet view |
-| `R` | Toggle right-to-left |
+| `L` | Toggle right-to-left |
+| `R` | Reload the current folder from disk |
 
 ### While signing
 
