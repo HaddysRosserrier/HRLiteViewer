@@ -48,7 +48,7 @@ Root: HKA; Subkey: "Software\Classes\{#ProgId}\shell\open\command"; ValueType: s
 Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "{#AppName}"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\shell\open\command"; ValueType: string; ValueData: """{app}\{#AppExe}"" ""%1"""
 ; Offer HR-Viewer for each supported type (keep in sync with Utils\SupportedFormats.cs).
-#define Ext(e) 'Root: HKA; Subkey: "Software\Classes\' + e + '\OpenWithProgids"; ValueType: none; ValueName: "{#ProgId}"; Flags: uninsdeletevalue' + NewLine + 'Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueType: string; ValueName: "' + e + '"; ValueData: ""'
+#define Ext(e) 'Root: HKA; Subkey: "Software\Classes\' + e + '\OpenWithProgids"; ValueType: none; ValueName: "' + ProgId + '"; Flags: uninsdeletevalue' + NewLine + 'Root: HKA; Subkey: "Software\Classes\Applications\' + AppExe + '\SupportedTypes"; ValueType: string; ValueName: "' + e + '"; ValueData: ""'
 #emit Ext(".jpg")
 #emit Ext(".jpeg")
 #emit Ext(".jfif")
