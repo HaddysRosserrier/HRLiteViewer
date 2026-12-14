@@ -88,13 +88,14 @@ public class SupportedFormatsTests
     }
 
     [Theory]
-    [InlineData("a.pdf", true)]
-    [InlineData("a.gif", true)]
+    [InlineData("a.pdf", false)]
+    [InlineData(@"C:\d\a.pdf#page=2", false)]
+    [InlineData("a.gif", false)]
     [InlineData("a.webp", true)]
     [InlineData("a.webm", true)]
     [InlineData("a.jpg", false)]
     [InlineData("a.png", false)]
-    public void Routes_animated_and_documents_to_web_view(string path, bool expected)
+    public void Routes_only_animated_media_to_web_view(string path, bool expected)
     {
         Assert.Equal(expected, SupportedFormats.RequiresWebView(path));
     }

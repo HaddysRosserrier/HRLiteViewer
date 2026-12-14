@@ -4,36 +4,49 @@ using System.IO;
 
 namespace Core.Model
 {
-    /// <summary>A single PDF file. It is one "page" to the app; scrolling happens inside the PDF viewer.</summary>
+    /// <summary>A PDF document. Each page is a <see cref="PdfPageRef"/> rendered like an image page.</summary>
     public sealed class PdfResource : IDisplayResource
     {
-        private const double ScrollStep = 0.9;
+        private readonly List<string> _pages;
 
-        public PdfResource(string file)
+        public PdfResource(string file) : this(file, PdfRenderer.GetPageCount(file))
+        {
+        }
+
+        internal PdfResource(string file, int pageCount)
         {
             SourcePath = PathHelper.Normalize(file);
             DisplayName = Path.GetFileName(SourcePath);
-            Pages = new[] { SourcePath };
-            Navigator = new PageNavigator(1);
+
+            // If the page count can't be read, keep one page so the viewer reports the failure instead of an empty item.
+            var count = Math.Max(1, pageCount);
+            _pages = Enumerable.Range(0, count).Select(i => PdfPageRef.Create(SourcePath, i)).ToList();
+            Navigator = new PageNavigator(_pages.Count);
         }
 
         public string SourcePath { get; }
         public string DisplayName { get; }
-        public string? ThumbnailPath => null;
-        public bool SupportsBooklet => false;
-        public IReadOnlyList<string> Pages { get; }
+        public string? ThumbnailPath => _pages[0];
+        public bool SupportsBooklet => true;
+        public IReadOnlyList<string> Pages => _pages;
         public PageNavigator Navigator { get; }
-        public IReadOnlyList<string> VisiblePages => Pages;
+        public IReadOnlyList<string> VisiblePages => Navigator.VisiblePages.Select(i => _pages[i]).ToList();
 
-        /// <summary>Scroll position as a fraction of the document height, 0..1.</summary>
-        public double ScrollPosition { get; private set; }
-
-        public double Scroll(int direction)
+        public bool TryGoTo(string path)
         {
-            ScrollPosition = Math.Clamp(ScrollPosition + Math.Sign(direction) * ScrollStep, 0.0, 1.0);
-            return ScrollPosition;
-        }
+            if (PathHelper.PathsEqual(path, SourcePath))
+            {
+                Navigator.GoTo(0);
+                return true;
+            }
 
-        public bool TryGoTo(string path) => PathHelper.PathsEqual(path, SourcePath);
+            if (PdfPageRef.TryParse(path, out var pdf, out var index) && PathHelper.PathsEqual(pdf, SourcePath) && index < _pages.Count)
+            {
+                Navigator.GoTo(index);
+                return true;
+            }
+
+            return false;
+        }
     }
 }

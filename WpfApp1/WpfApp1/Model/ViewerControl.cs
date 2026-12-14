@@ -1,4 +1,4 @@
-using Core.Enums;
+﻿using Core.Enums;
 using Core.Interfaces;
 using Core.Utils;
 
@@ -62,34 +62,29 @@ namespace Core.Model
             return ok;
         }
 
-        public Task<bool> NextAsync(IDisplayResource? resource) => NavigateAsync(resource, n => n.Next(), +1);
+        public Task<bool> NextAsync(IDisplayResource? resource) => NavigateAsync(resource, n => n.Next());
 
-        public Task<bool> PrevAsync(IDisplayResource? resource) => NavigateAsync(resource, n => n.Prev(), -1);
+        public Task<bool> PrevAsync(IDisplayResource? resource) => NavigateAsync(resource, n => n.Prev());
 
         /// <summary>Moves a single page even in booklet view, to fix spreads that are paired the wrong way.</summary>
-        public Task<bool> StepAsync(IDisplayResource? resource, int delta) => NavigateAsync(resource, n => n.Step(delta), 0);
+        public Task<bool> StepAsync(IDisplayResource? resource, int delta) => NavigateAsync(resource, n => n.Step(delta));
 
-        public Task<bool> FirstAsync(IDisplayResource? resource) => NavigateAsync(resource, n => n.First(), 0);
+        public Task<bool> FirstAsync(IDisplayResource? resource) => NavigateAsync(resource, n => n.First());
 
-        public Task<bool> LastAsync(IDisplayResource? resource) => NavigateAsync(resource, n => n.Last(), 0);
+        public Task<bool> LastAsync(IDisplayResource? resource) => NavigateAsync(resource, n => n.Last());
 
-        private async Task<bool> NavigateAsync(IDisplayResource? resource, Action<PageNavigator> move, int pdfScrollDirection)
+        private async Task<bool> NavigateAsync(IDisplayResource? resource, Action<PageNavigator> move)
         {
             if (resource is null)
                 return false;
-
-            if (resource is PdfResource pdf)
-            {
-                // A PDF is a single "page"; arrow keys scroll inside it instead.
-                if (pdfScrollDirection != 0 && Current == ViewEnum.PDF)
-                    await webViewer.ScrollToAsync(pdf.Scroll(pdfScrollDirection));
-                return true;
-            }
 
             resource.Navigator.IsBooklet = IsBooklet && resource.SupportsBooklet;
             move(resource.Navigator);
             return await ShowAsync(resource);
         }
+
+        /// <summary>Turns every viewer off, releasing whatever they show.</summary>
+        public void Clear() => SwitchTo(ViewEnum.None);
 
         private void SwitchTo(ViewEnum target)
         {

@@ -1,0 +1,157 @@
+<UserControl x:Class="Core.EditToolbox"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             HorizontalAlignment="Right"
+             VerticalAlignment="Center"
+             Margin="0,0,12,0">
+    <!-- Pen / text toolbox for edit mode. Created on first use (MainWindow.Toolbox) to keep start-up light.
+         Colours and brushes are looked up dynamically from the window's theme resources. -->
+    <UserControl.Resources>
+        <Geometry x:Key="PencilIcon">M3,15 L3,12 L12,3 L15,6 L6,15 Z M10.5,4.5 L13.5,7.5</Geometry>
+        <Geometry x:Key="TextIcon">M3,4 L3,3 L15,3 L15,4 M9,3 L9,15 M6.5,15 L11.5,15</Geometry>
+        <Geometry x:Key="UndoIcon">M4,7 L13,7 C15.5,7 15.5,14 13,14 L7,14 M7,4 L4,7 L7,10</Geometry>
+        <Geometry x:Key="ClearIcon">M3,5 L15,5 M7,5 L7,3 L11,3 L11,5 M5,5 L6,16 L12,16 L13,5</Geometry>
+
+        <!-- Small square tool button in the pen toolbox; Content is a Geometry icon -->
+        <Style x:Key="ToolboxButtonStyle" TargetType="Button">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Width" Value="30"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Margin" Value="0,3"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextColorBrush}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" CornerRadius="4" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
+                            <Path Width="18" Height="18" Stretch="None"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center"
+                                  Data="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                                  Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5"
+                                  StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Toolbox tool choice (Pen / Text): a RadioButton whose Content is a Geometry icon -->
+        <Style x:Key="ToolRadioStyle" TargetType="RadioButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="GroupName" Value="EditTool"/>
+            <Setter Property="Width" Value="30"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Margin" Value="0,2"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextColorBrush}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bd" CornerRadius="4" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
+                            <Path Width="18" Height="18" Stretch="None"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center"
+                                  Data="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                                  Stroke="{TemplateBinding Foreground}" StrokeThickness="1.6"
+                                  StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Pen colour swatch: a RadioButton whose Background is the colour -->
+        <Style x:Key="SwatchStyle" TargetType="RadioButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="GroupName" Value="PenColor"/>
+            <Setter Property="Width" Value="22"/>
+            <Setter Property="Height" Value="22"/>
+            <Setter Property="Margin" Value="0,3"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Grid>
+                            <Ellipse x:Name="Ring" Stroke="Transparent" StrokeThickness="2"/>
+                            <Ellipse Margin="4" Fill="{TemplateBinding Background}" Stroke="{DynamicResource BorderBrush}" StrokeThickness="1"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource AccentBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+        <Border
+                Padding="6,8"
+                CornerRadius="8"
+                Background="{DynamicResource PanelBackgroundBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="1"
+>
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="10" ShadowDepth="1" Opacity="0.3"/>
+            </Border.Effect>
+            <StackPanel HorizontalAlignment="Center">
+                <RadioButton x:Name="PenToolButton" x:FieldModifier="public" Style="{StaticResource ToolRadioStyle}"
+                             Content="{StaticResource PencilIcon}" ToolTip="Pen (P)"
+                             IsChecked="True"/>
+                <RadioButton x:Name="TextToolButton" x:FieldModifier="public" Style="{StaticResource ToolRadioStyle}"
+                             Content="{StaticResource TextIcon}" ToolTip="Text box: click the page to type (T)"/>
+
+                <Border Height="1" Margin="0,6" Background="{DynamicResource BorderBrush}"/>
+
+                <RadioButton Style="{StaticResource SwatchStyle}" x:Name="BlackSwatch" x:FieldModifier="public" Background="#000000" ToolTip="Black" IsChecked="True"/>
+                <RadioButton Style="{StaticResource SwatchStyle}" Background="#1F3A93" ToolTip="Blue"/>
+                <RadioButton Style="{StaticResource SwatchStyle}" Background="#C62828" ToolTip="Red"/>
+
+                <Border Height="1" Margin="0,6" Background="{DynamicResource BorderBrush}"/>
+
+                <!-- Pen thickness / text size, in screen pixels at the current zoom -->
+                <Grid Height="26" Margin="0,0,0,4">
+                    <Ellipse x:Name="PenPreview" x:FieldModifier="public" Width="3" Height="3" Fill="{DynamicResource TextColorBrush}"
+                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="TextPreview" x:FieldModifier="public" Text="A" Visibility="Collapsed"
+                               FontFamily="Segoe UI" FontSize="16"
+                               Foreground="{DynamicResource TextColorBrush}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+                <Slider x:Name="PenWidthSlider" x:FieldModifier="public"
+                        Orientation="Vertical"
+                        Height="80"
+                        HorizontalAlignment="Center"
+                        Minimum="1" Maximum="12" Value="3"
+                        IsSnapToTickEnabled="True" TickFrequency="0.5"
+                        Focusable="False"
+                        ToolTip="Pen thickness / text size"/>
+
+                <Border Height="1" Margin="0,6" Background="{DynamicResource BorderBrush}"/>
+
+                <Button x:Name="UndoStrokeButton" x:FieldModifier="public" Style="{StaticResource ToolboxButtonStyle}"
+                        Content="{StaticResource UndoIcon}" ToolTip="Undo (Ctrl+Z)"/>
+                <Button x:Name="ClearStrokesButton" x:FieldModifier="public" Style="{StaticResource ToolboxButtonStyle}"
+                        Content="{StaticResource ClearIcon}" ToolTip="Clear everything"/>
+            </StackPanel>
+        </Border>
+</UserControl>

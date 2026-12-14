@@ -19,10 +19,10 @@ namespace Core.Utils
             ".pdf"
         };
 
-        /// <summary>Formats that are shown in the WebView2 control in single-page view (animations, video, PDF).</summary>
+        /// <summary>Formats shown in the WebView2 control in single-page view (animated WebP, video). GIFs animate in the WPF view.</summary>
         private static readonly HashSet<string> WebViewExtensions = new(StringComparer.OrdinalIgnoreCase)
         {
-            ".pdf", ".gif", ".webp", ".webm"
+            ".webp", ".webm"
         };
 
         public static bool IsImage(string? path) => HasExtension(path, ImageExtensions);

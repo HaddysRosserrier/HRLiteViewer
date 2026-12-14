@@ -96,6 +96,13 @@ namespace Core.Model
             Index = Index > 0 ? Index - 1 : _items.Count - 1;
         }
 
+        /// <summary>Swaps the selected resource for another (e.g. a rescan after a file was deleted), keeping its place.</summary>
+        public void ReplaceCurrent(IDisplayResource resource)
+        {
+            if (Current is not null)
+                _items[Index] = resource;
+        }
+
         /// <summary>Closes the selected resource and selects the one before it.</summary>
         public IDisplayResource? RemoveCurrent()
         {
